@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>山与你 · The Mountain and You</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #fafaf8;
+    --ink: #2a2a2a;
+    --mid: #888;
+    --pale: #bbb;
+    --faint: #d8d8d4;
+    --serif: Georgia, 'Times New Roman', serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--serif);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1.5rem 6rem;
+  }
+
+  /* ── Language toggle ── */
+  #lang-toggle {
+    position: fixed;
+    top: 1.5rem; right: 1.8rem;
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--pale);
+    background: none; border: none;
+    cursor: pointer;
+    padding: 1.1rem 1rem;
+    transition: color 0.3s;
+  }
+  #lang-toggle:hover { color: var(--mid); }
+
+  /* ── Night mode (Act VI) ── */
+  body.night {
+    background: #0e1117;
+    color: #ddd8d0;
+  }
+  body.night #act-label { color: #3e3e52; }
+  body.night #signal { color: #52526a; }
+  body.night .choice-btn { color: #9a9698; border-color: #252535; }
+  body.night .choice-btn:hover { background: rgba(255,255,255,0.05); color: #ddd8d0; border-color: #3e3e52; }
+  body.night #result { border-left-color: #252535; }
+  body.night #narrative p { color: #e8e4dc; }
+  body.night #result-text { color: #c0bcb8; }
+  body.night #result-text p { color: #c0bcb8; }
+  body.night #status-hint { color: #404050; }
+  body.night #continue-wrap button { color: #52526a; border-color: #252535; }
+  body.night #continue-wrap button:not(:disabled):hover { color: #9a98aa; }
+  body.night #lang-toggle { color: #3e3e52; }
+  body.night #lang-toggle:hover { color: #6e6e82; }
+
+
+
+  /* ── Stage ── */
+  #stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    transition: opacity 0.65s ease;
+  }
+  #stage.fading { opacity: 0; pointer-events: none; }
+
+  /* ── Act label ── */
+  #act-label {
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--pale);
+    margin-bottom: 3rem;
+    align-self: flex-start;
+    margin-left: calc(50% - 160px);
+  }
+
+  /* ── SVG scene ── */
+  #scene {
+    width: 320px; height: 210px;
+    margin-bottom: 3.5rem;
+    overflow: visible;
+  }
+
+  /* Stars */
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.65; }
+    50%       { opacity: 0.12; }
+  }
+  .star-a { animation: twinkle 3.1s ease-in-out infinite; }
+  .star-b { animation: twinkle 4.4s ease-in-out infinite 0.8s; }
+  .star-c { animation: twinkle 2.7s ease-in-out infinite 1.5s; }
+  .star-d { animation: twinkle 5.2s ease-in-out infinite 0.3s; }
+  .star-e { animation: twinkle 3.8s ease-in-out infinite 2.1s; }
+
+  /* Shooting stars Act VI */
+  @keyframes meteor-fly {
+    0%   { transform: translate(0px, 0px);    opacity: 0;    }
+    2%   { opacity: 0.85; }
+    7%   { transform: translate(-42px, 21px); opacity: 0;    }
+    100% { transform: translate(0px, 0px);    opacity: 0;    }
+  }
+  .meteor-1 { animation: meteor-fly 13s ease-in 0s  infinite backwards; }
+  .meteor-2 { animation: meteor-fly 17s ease-in 6s  infinite backwards; }
+  .meteor-3 { animation: meteor-fly 21s ease-in 12s infinite backwards; }
+
+  /* Wind Act I — gentle */
+  @keyframes wind-gentle {
+    0%   { transform: translateX(-6px); opacity: 0; }
+    20%  { opacity: 0.11; }
+    80%  { opacity: 0.11; }
+    100% { transform: translateX(6px); opacity: 0; }
+  }
+  .wg   { animation: wind-gentle 4.8s ease-in-out infinite; }
+  .wg:nth-child(2) { animation-delay: 1.6s; }
+  .wg:nth-child(3) { animation-delay: 3.2s; }
+
+  /* Wind Act II — strong */
+  @keyframes wind-strong {
+    0%   { transform: translateX(-12px); opacity: 0; }
+    15%  { opacity: 0.30; }
+    85%  { opacity: 0.30; }
+    100% { transform: translateX(12px); opacity: 0; }
+  }
+  .ws   { animation: wind-strong 2.4s ease-in-out infinite; }
+  .ws:nth-child(2) { animation-delay: 0.6s; }
+  .ws:nth-child(3) { animation-delay: 1.2s; }
+  .ws:nth-child(4) { animation-delay: 1.8s; }
+
+  /* Mist Act III — upwelling: rises from ground, crests, fades, loops */
+  @keyframes mist-rise {
+    0%   { transform: translate( 0px,  14px); opacity: 0.35; }
+    20%  { transform: translate( 5px,   5px); opacity: 0.65; }
+    50%  { transform: translate(-3px,  -4px); opacity: 0.72; }
+    78%  { transform: translate( 2px, -12px); opacity: 0.45; }
+    100% { transform: translate( 0px,  14px); opacity: 0.35; }
+  }
+  @keyframes mist-rise-b {
+    0%   { transform: translate(-5px,  16px); opacity: 0.30; }
+    25%  { transform: translate( 7px,   6px); opacity: 0.60; }
+    55%  { transform: translate(-4px,  -3px); opacity: 0.68; }
+    82%  { transform: translate( 1px, -10px); opacity: 0.38; }
+    100% { transform: translate(-5px,  16px); opacity: 0.30; }
+  }
+  .mist-layer   { animation: mist-rise   10s ease-in-out infinite 0s; }
+  .mist-layer-b { animation: mist-rise-b 14s ease-in-out infinite 3s backwards; }
+  .mist-layer-c { animation: mist-rise   12s ease-in-out infinite 5s backwards; }
+  .mist-layer-d { animation: mist-rise-b 16s ease-in-out infinite 8s backwards; }
+
+  /* Loose stone tremor */
+  @keyframes tremor {
+    0%, 100% { transform: translate(0,0); }
+    30%  { transform: translate(0.6px, 0.3px); }
+    70%  { transform: translate(-0.4px, 0.6px); }
+  }
+  .loose-stone { animation: tremor 0.85s ease-in-out infinite; }
+
+  /* ── Narrative ── */
+  #narrative {
+    max-width: 340px;
+    text-align: left;
+    margin-bottom: 2rem;
+  }
+  #narrative p {
+    font-size: 14px;
+    line-height: 1.85;
+    color: var(--ink);
+    margin-bottom: 0.4rem;
+  }
+
+  /* Mountain signal */
+  #signal {
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    color: var(--pale);
+    max-width: 340px;
+    margin-bottom: 3rem;
+  }
+
+  /* ── Choices ── */
+  #choices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 340px;
+    width: 100%;
+    overflow: hidden;
+    max-height: 400px;
+    margin-bottom: 2.5rem;
+    /* opacity fades first, then height collapses */
+    transition:
+      opacity    0.35s ease,
+      max-height 0.45s ease 0.3s,
+      margin-bottom 0.45s ease 0.3s;
+  }
+  #choices.hidden {
+    opacity: 0;
+    pointer-events: none;
+    max-height: 0;
+    margin-bottom: 0;
+  }
+
+  .choice-btn {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    color: var(--mid);
+    background: none;
+    border: 1px solid var(--faint);
+    padding: 0.6rem 1rem;
+    text-align: left;
+    cursor: pointer;
+    letter-spacing: 0.01em;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+    line-height: 1.5;
+  }
+  .choice-btn:hover { background: #f0f0ee; color: var(--ink); border-color: #ccc; }
+  .choice-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--pale);
+    display: block;
+    margin-bottom: 0.2rem;
+  }
+
+  /* ── Result ── */
+  #result {
+    max-width: 340px;
+    width: 100%;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+    padding-left: 1rem;
+    border-left: 1px solid var(--faint);
+  }
+  #result.visible { opacity: 1; }
+  #result-text { font-size: 13px; line-height: 1.8; color: #555; margin-bottom: 1.2rem; }
+  #result-text p { margin-bottom: 0.5rem; }
+  #status-hint {
+    font-family: var(--sans);
+    font-size: 10.5px;
+    color: var(--pale);
+    letter-spacing: 0.06em;
+    line-height: 1.7;
+  }
+
+  /* ── Continue ── */
+  #continue-wrap {
+    margin-top: 3rem;
+    opacity: 0;
+    transition: opacity 0.8s ease 0.3s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  #continue-wrap.visible { opacity: 1; }
+
+  #continue-btn {
+    font-family: var(--sans);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--mid);
+    background: none;
+    border: 1px solid var(--faint);
+    padding: 0.9rem 1.4rem;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  #continue-btn:hover:not(:disabled) { color: var(--ink); border-color: #ccc; }
+  #continue-btn:disabled {
+    cursor: default;
+    color: var(--pale);
+    border-color: var(--faint);
+    opacity: 0.6;
+  }
+  #continue-note {
+    font-family: var(--sans);
+    font-size: 10px;
+    color: var(--pale);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── Ending page ── */
+  #ending-details {
+    margin-top: 1.8rem;
+    text-align: center;
+  }
+  #details-toggle {
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--pale);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 1rem 1rem;
+    transition: color 0.3s;
+  }
+  #details-toggle:hover { color: var(--mid); }
+  #details-content {
+    margin-top: 0.7rem;
+    font-family: var(--sans);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--mid);
+  }
+  .details-hidden { display: none; }
+  .restart-btn {
+    font-family: var(--serif);
+    font-size: 0.78rem;
+    color: var(--pale);
+    background: none;
+    border: 1px solid var(--faint);
+    cursor: pointer;
+    padding: 0.9rem 1.8rem;
+    letter-spacing: 0.06em;
+    transition: color 0.3s, border-color 0.3s;
+  }
+  .restart-btn:hover { color: var(--mid); border-color: var(--pale); }
+  body.night #details-toggle { color: #3e3e52; }
+  body.night #details-toggle:hover { color: #6e6e82; }
+  body.night #details-content { color: #52526a; }
+  body.night .restart-btn { color: #52526a; border-color: #252535; }
+  body.night .restart-btn:hover { color: #9a98aa; border-color: #3e3e52; }
+
+</style>
+</head>
+<body>
+
+<button id="lang-toggle" onclick="toggleLang()">EN</button>
+
+<div id="stage">
+  <div id="act-label"></div>
+  <svg id="scene" viewBox="0 0 320 210" fill="none" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="narrative"></div>
+  <div id="signal"></div>
+
+  <div id="choices">
+    <button class="choice-btn" onclick="choose('A')">
+      <span class="choice-label" id="label-a"></span>
+      <span id="choice-a-text"></span>
+    </button>
+    <button class="choice-btn" onclick="choose('B')">
+      <span class="choice-label" id="label-b"></span>
+      <span id="choice-b-text"></span>
+    </button>
+    <button class="choice-btn" onclick="choose('C')">
+      <span class="choice-label" id="label-c"></span>
+      <span id="choice-c-text"></span>
+    </button>
+  </div>
+
+  <div id="result">
+    <div id="result-text"></div>
+    <div id="status-hint"></div>
+  </div>
+
+  <div id="continue-wrap">
+    <button id="continue-btn" onclick="nextAct()"></button>
+    <div id="continue-note"></div>
+  </div>
+</div>
+
+<script>
+// ── Hidden state ──
+const state = {
+  focus: 0, stamina: 10, instinct: 0,
+  timing: 0, patience: 0, sync: 0,
+};
+
+let lang = 'zh';
+let currentAct = 1;
+const actChosen = {};
+let currentEnding = 0;
+
+// ── Shared mountain base ──
+const MOUNTAIN_BASE = `
+  <polygon points="35,172 95,98 155,172" fill="#eeede9"/>
+  <polygon points="118,172 198,62 278,172" fill="#eceae5"/>
+  <polygon points="60,175 160,28 260,175" fill="none" stroke="#c8c4bc" stroke-width="1.2"/>
+  <line x1="160" y1="28" x2="128" y2="102" stroke="#d8d5cf" stroke-width="0.7"/>
+  <line x1="160" y1="28" x2="192" y2="107" stroke="#d8d5cf" stroke-width="0.7"/>
+  <circle cx="160" cy="28" r="2.5" fill="none" stroke="#c0bbb3" stroke-width="1"/>
+  <line x1="20" y1="178" x2="300" y2="178" stroke="#d8d5cf" stroke-width="0.8"/>
+`;
+
+// Summit mountain — no ridge lines (they look like cables in night mode)
+const MOUNTAIN_SUMMIT = `
+  <polygon points="35,172 95,98 155,172" fill="#eeede9"/>
+  <polygon points="118,172 198,62 278,172" fill="#eceae5"/>
+  <polygon points="60,175 160,28 260,175" fill="none" stroke="#c8c4bc" stroke-width="1.2"/>
+  <line x1="20" y1="178" x2="300" y2="178" stroke="#d8d5cf" stroke-width="0.8"/>
+`;
+
+// Faint mountain for mist scenes
+const MOUNTAIN_FAINT = `
+  <polygon points="35,172 95,98 155,172" fill="#f0efe9"/>
+  <polygon points="118,172 198,62 278,172" fill="#eeeee8"/>
+  <polygon points="60,175 160,28 260,175" fill="none" stroke="#d8d5cf" stroke-width="0.9" opacity="0.4"/>
+  <line x1="160" y1="28" x2="128" y2="102" stroke="#e0ddd8" stroke-width="0.5" opacity="0.4"/>
+  <line x1="160" y1="28" x2="192" y2="107" stroke="#e0ddd8" stroke-width="0.5" opacity="0.4"/>
+  <circle cx="160" cy="28" r="2.5" fill="none" stroke="#d4d0c8" stroke-width="0.8" opacity="0.3"/>
+  <line x1="20" y1="178" x2="300" y2="178" stroke="#e0ddd8" stroke-width="0.6" opacity="0.5"/>
+`;
+
+// ── Climber helper ──
+function climber(cx, cy, pose, clr) {
+  const r = 2.6;
+  const by = cy + r + 1;
+  const bh = 9;
+  const bx2 = pose === 'climb' ? cx - 1 : cx;
+  const by2 = by + bh;
+  const s = clr || '#6a6560';
+
+  let d = `
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s}" stroke-width="1"/>
+    <path d="M${cx-r+0.4},${cy-0.8} Q${cx},${cy-r-1.2} ${cx+r-0.4},${cy-0.8}"
+      fill="none" stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+    ${pose !== 'hang' ? `<line x1="${cx}" y1="${by}" x2="${bx2}" y2="${by2}" stroke="${s}" stroke-width="1.1" stroke-linecap="round"/>` : ''}
+  `;
+
+  if (pose === 'stand') {
+    d += `
+      <line x1="${cx}" y1="${by+3}" x2="${cx+4}" y2="${by+6}" stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx+4}" cy="${by+6}" r="1" fill="${s}"/>
+      <line x1="${cx}" y1="${by+3}" x2="${cx-4}" y2="${by+6}" stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx-4}" cy="${by+6}" r="1" fill="${s}"/>
+      <line x1="${bx2}" y1="${by2}" x2="${bx2-2}" y2="${by2+6}" stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${bx2-2}" cy="${by2+6}" r="1" fill="${s}"/>
+      <line x1="${bx2}" y1="${by2}" x2="${bx2+3}" y2="${by2+6}" stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${bx2+3}" cy="${by2+6}" r="1" fill="${s}"/>
+    `;
+  } else if (pose === 'climb') {
+    d += `
+      <line x1="${cx}" y1="${by+3}" x2="${cx+5}" y2="${by-2}" stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx+5}" cy="${by-2}" r="1" fill="${s}"/>
+      <line x1="${cx}" y1="${by+3}" x2="${cx-4}" y2="${by+1}" stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx-4}" cy="${by+1}" r="1" fill="${s}"/>
+      <line x1="${bx2}" y1="${by2}" x2="${bx2+4}" y2="${by2+6}" stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${bx2+4}" cy="${by2+6}" r="1" fill="${s}"/>
+      <line x1="${bx2}" y1="${by2}" x2="${bx2-3}" y2="${by2+5}" stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${bx2-3}" cy="${by2+5}" r="1" fill="${s}"/>
+    `;
+  } else if (pose === 'sit') {
+    // Sitting: back against mountain wall, legs extending right along ledge
+    const sitBase = by + 5;
+    d += `
+      <line x1="${cx}" y1="${by}" x2="${cx}" y2="${sitBase}"
+        stroke="${s}" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1="${cx}" y1="${sitBase}" x2="${cx+8}" y2="${sitBase}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <line x1="${cx+8}" y1="${sitBase}" x2="${cx+8}" y2="${sitBase+6}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx+8}" cy="${sitBase+6}" r="1" fill="${s}"/>
+      <line x1="${cx}" y1="${sitBase}" x2="${cx+5}" y2="${sitBase+3}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <line x1="${cx+5}" y1="${sitBase+3}" x2="${cx+5}" y2="${sitBase+8}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx+5}" cy="${sitBase+8}" r="1" fill="${s}"/>
+      <line x1="${cx}" y1="${by+2}" x2="${cx+5}" y2="${sitBase}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx+5}" cy="${sitBase}" r="1" fill="${s}"/>
+      <line x1="${cx}" y1="${by+2}" x2="${cx-4}" y2="${sitBase-1}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx-4}" cy="${sitBase-1}" r="1" fill="${s}"/>
+    `;
+  } else if (pose === 'touch') {
+    // Touching rock wall: one hand pressed flat on a carving, the other gripping
+    d += `
+      <line x1="${cx}" y1="${by}" x2="${cx}" y2="${by+9}"
+        stroke="${s}" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1="${cx}" y1="${by+3}" x2="${cx-10}" y2="${by+1}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx-10}" cy="${by+1}" r="1.3" fill="${s}"/>
+      <line x1="${cx}" y1="${by+3}" x2="${cx-3}" y2="${by+8}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx-3}" cy="${by+8}" r="1" fill="${s}"/>
+      <line x1="${cx}" y1="${by+9}" x2="${cx+4}" y2="${by+17}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx+4}" cy="${by+17}" r="1" fill="${s}"/>
+      <line x1="${cx}" y1="${by+9}" x2="${cx-4}" y2="${by+16}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx-4}" cy="${by+16}" r="1" fill="${s}"/>
+    `;
+  } else if (pose === 'hang') {
+    // Falling/caught: body tilted ~40° (head upper-left, hip lower-right)
+    // Right arm reaches toward anchor (upper-right); left arm hangs; legs trail down
+    d += `
+      <line x1="${cx+2}" y1="${by}" x2="${cx+9}" y2="${by+9}"
+        stroke="${s}" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1="${cx+4}" y1="${by+4}" x2="${cx+11}" y2="${by-1}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx+11}" cy="${by-1}" r="1" fill="${s}"/>
+      <line x1="${cx+4}" y1="${by+4}" x2="${cx-4}" y2="${by+9}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx-4}" cy="${by+9}" r="1" fill="${s}"/>
+      <line x1="${cx+8}" y1="${by+8}" x2="${cx+3}" y2="${by+18}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx+3}" cy="${by+18}" r="1" fill="${s}"/>
+      <line x1="${cx+8}" y1="${by+8}" x2="${cx+13}" y2="${by+16}"
+        stroke="${s}" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="${cx+13}" cy="${by+16}" r="1" fill="${s}"/>
+    `;
+  }
+  return d;
+}
+
+// ── SVG scenes ──
+const SCENES = {
+  1: () => `
+    ${MOUNTAIN_BASE}
+    <!-- Stars (dawn) -->
+    <circle class="star-a" cx="46" cy="20" r="1.1" fill="#b8b4a8"/>
+    <circle class="star-b" cx="80" cy="11" r="0.9" fill="#b8b4a8"/>
+    <circle class="star-c" cx="242" cy="16" r="1.0" fill="#b8b4a8"/>
+    <circle class="star-d" cx="276" cy="29" r="0.8" fill="#b8b4a8"/>
+    <circle class="star-e" cx="212" cy="7"  r="0.9" fill="#b8b4a8"/>
+    <!-- Wind gentle -->
+    <g class="wg">
+      <line x1="14" y1="123" x2="46" y2="123" stroke="#c4c0b8" stroke-width="0.6"/>
+      <line x1="10" y1="132" x2="38" y2="132" stroke="#c4c0b8" stroke-width="0.5"/>
+    </g>
+    <g class="wg">
+      <line x1="18" y1="117" x2="48" y2="117" stroke="#c4c0b8" stroke-width="0.5"/>
+      <line x1="12" y1="137" x2="42" y2="137" stroke="#c4c0b8" stroke-width="0.4"/>
+    </g>
+    <g class="wg">
+      <line x1="8" y1="128" x2="40" y2="128" stroke="#c4c0b8" stroke-width="0.6"/>
+    </g>
+    <!-- Rope -->
+    <line x1="143" y1="168" x2="143" y2="178" stroke="#d0cdc7" stroke-width="0.7" stroke-dasharray="2,3"/>
+    ${climber(143, 158, 'stand')}
+  `,
+
+  2: () => `
+    ${MOUNTAIN_BASE}
+    <!-- Dashed path: base to climber -->
+    <path d="M143,178 Q126,162 108,140" fill="none" stroke="#d0cdc7" stroke-width="0.8" stroke-dasharray="3,4"/>
+    <!-- Wind strong -->
+    <g class="ws">
+      <line x1="10" y1="88"  x2="68" y2="88"  stroke="#aaa8a2" stroke-width="0.9"/>
+      <line x1="6"  y1="100" x2="58" y2="100" stroke="#aaa8a2" stroke-width="0.7"/>
+    </g>
+    <g class="ws">
+      <line x1="14" y1="80"  x2="70" y2="80"  stroke="#aaa8a2" stroke-width="0.8"/>
+      <line x1="8"  y1="108" x2="56" y2="108" stroke="#aaa8a2" stroke-width="0.6"/>
+      <line x1="4"  y1="94"  x2="52" y2="94"  stroke="#aaa8a2" stroke-width="0.6"/>
+    </g>
+    <g class="ws">
+      <line x1="12" y1="84"  x2="66" y2="84"  stroke="#aaa8a2" stroke-width="0.9"/>
+      <line x1="16" y1="103" x2="62" y2="103" stroke="#aaa8a2" stroke-width="0.7"/>
+    </g>
+    <g class="ws">
+      <line x1="6" y1="91" x2="48" y2="91" stroke="#aaa8a2" stroke-width="0.6"/>
+    </g>
+    <!-- Loose stone -->
+    <polygon class="loose-stone" points="113,144 117,142 119,146 115,148"
+      fill="none" stroke="#c4c0b8" stroke-width="0.9"/>
+    <!-- Rope -->
+    <line x1="107" y1="144" x2="143" y2="178" stroke="#d0cdc7" stroke-width="0.7" stroke-dasharray="2,3"/>
+    ${climber(107, 128, 'climb')}
+  `,
+
+  3: () => `
+    ${MOUNTAIN_FAINT}
+    <!-- Mist: blurred layers for soft atmospheric fog -->
+    <defs>
+      <filter id="fog-h" x="-5%" y="-40%" width="110%" height="180%">
+        <feGaussianBlur stdDeviation="5 18"/>
+      </filter>
+      <filter id="fog-s" x="-5%" y="-35%" width="110%" height="170%">
+        <feGaussianBlur stdDeviation="3 12"/>
+      </filter>
+    </defs>
+    <!-- Fog banks: positioned lower, rise upward via animation -->
+    <rect class="mist-layer"   x="-10" y="65" width="340" height="75" fill="#f0efeb" opacity="0.75" filter="url(#fog-h)"/>
+    <rect class="mist-layer-b" x="0"   y="55" width="320" height="65" fill="#f4f3ef" opacity="0.60" filter="url(#fog-s)"/>
+    <rect class="mist-layer-c" x="-20" y="72" width="360" height="68" fill="#f7f6f2" opacity="0.65" filter="url(#fog-h)"/>
+    <rect class="mist-layer-d" x="0"   y="50" width="320" height="55" fill="#fafaf8" opacity="0.50" filter="url(#fog-s)"/>
+    <!-- Small clear rock under climber's feet -->
+    <path d="M118,108 Q122,104 128,106 Q130,110 126,113 Q121,114 118,111 Z"
+      fill="none" stroke="#c8c4bc" stroke-width="0.8" opacity="0.7"/>
+    <!-- Dashed path, fading into mist -->
+    <path d="M143,178 Q134,165 124,148 Q120,136 118,122"
+      fill="none" stroke="#d8d5cf" stroke-width="0.7" stroke-dasharray="3,5" opacity="0.5"/>
+    <!-- Rope -->
+    <line x1="118" y1="112" x2="143" y2="178" stroke="#d8d5cf" stroke-width="0.6" stroke-dasharray="2,4" opacity="0.6"/>
+    ${climber(118, 100, 'climb')}
+  `,
+  4: () => `
+    ${MOUNTAIN_BASE}
+    <!-- Ledge rock surface at ~65% height -->
+    <path d="M111,96 L150,96" stroke="#c8c4bc" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+    <path d="M112,97 Q130,94 149,97" stroke="#d4d0c8" stroke-width="0.5" opacity="0.6"/>
+    <!-- Route traveled (dashed path) -->
+    <path d="M143,178 Q128,162 110,142 Q104,126 118,112 Q120,104 127,97"
+      fill="none" stroke="#d0cdc7" stroke-width="0.8" stroke-dasharray="3,4" opacity="0.6"/>
+    <!-- Rope from climber to base -->
+    <path d="M127,92 Q132,132 143,178"
+      stroke="#d0cdc7" stroke-width="0.7" stroke-dasharray="2,3"/>
+    ${climber(127, 80, 'sit')}
+  `,
+
+  5: () => `
+    ${MOUNTAIN_BASE}
+    <!-- Carving mark ON the mountain slope — at x≈122, slope y≈83 -->
+    <g opacity="0.5">
+      <line x1="118" y1="79" x2="126" y2="87" stroke="#9e9890" stroke-width="1"/>
+      <line x1="126" y1="79" x2="118" y2="87" stroke="#9e9890" stroke-width="1"/>
+    </g>
+    <!-- Route traveled -->
+    <path d="M143,178 Q128,162 110,142 Q104,126 118,112 Q121,100 127,88 Q130,82 132,76"
+      fill="none" stroke="#d0cdc7" stroke-width="0.8" stroke-dasharray="3,4" opacity="0.6"/>
+    <!-- Rope from climber to base -->
+    <path d="M132,88 Q137,130 143,178"
+      stroke="#d0cdc7" stroke-width="0.7" stroke-dasharray="2,3"/>
+    ${climber(132, 68, 'touch')}
+  `,
+  6: () => `
+    ${MOUNTAIN_BASE}
+    <!-- Night atmosphere: subtle dark overlay -->
+    <rect x="0" y="0" width="320" height="210" fill="#2a2a2a" opacity="0.03"/>
+    <!-- Stars (night) — slightly brighter than dawn, same twinkle classes -->
+    <circle class="star-a" cx="48"  cy="18"  r="1.2" fill="#aaaaaa"/>
+    <circle class="star-b" cx="82"  cy="9"   r="1.0" fill="#aaaaaa"/>
+    <circle class="star-c" cx="240" cy="14"  r="1.1" fill="#aaaaaa"/>
+    <circle class="star-d" cx="274" cy="27"  r="0.9" fill="#aaaaaa"/>
+    <circle class="star-e" cx="210" cy="6"   r="1.0" fill="#aaaaaa"/>
+    <circle class="star-b" cx="56"  cy="36"  r="0.8" fill="#c0bcb4"/>
+    <circle class="star-c" cx="262" cy="43"  r="0.7" fill="#c0bcb4"/>
+    <!-- Shooting stars -->
+    <line class="meteor-1" x1="265" y1="7"  x2="255" y2="12" stroke="#e8e4dc" stroke-width="0.9" stroke-linecap="round"/>
+    <line class="meteor-2" x1="118" y1="4"  x2="108" y2="9"  stroke="#e8e4dc" stroke-width="0.8" stroke-linecap="round"/>
+    <line class="meteor-3" x1="195" y1="11" x2="186" y2="16" stroke="#ddd8d0" stroke-width="0.7" stroke-linecap="round"/>
+    <!-- Route traveled (dashed path) -->
+    <path d="M143,178 Q128,162 110,142 Q104,126 118,112 Q121,100 127,88 Q130,76 132,70 Q135,63 137,57"
+      fill="none" stroke="#d0cdc7" stroke-width="0.8" stroke-dasharray="3,4" opacity="0.6"/>
+    <!-- Rope from climber to base -->
+    <path d="M137,64 Q140,120 143,178"
+      stroke="#d0cdc7" stroke-width="0.7" stroke-dasharray="2,3"/>
+    ${climber(137, 57, 'climb', '#b0acaa')}
+  `,
+  4: () => `
+    ${MOUNTAIN_BASE}
+    <!-- Ledge rock surface at ~65% height -->
+    <path d="M111,96 L150,96" stroke="#c8c4bc" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+    <path d="M112,97 Q130,94 149,97" stroke="#d4d0c8" stroke-width="0.5" opacity="0.6"/>
+    <!-- Route traveled (dashed path) -->
+    <path d="M143,178 Q128,162 110,142 Q104,126 118,112 Q120,104 127,97"
+      fill="none" stroke="#d0cdc7" stroke-width="0.8" stroke-dasharray="3,4" opacity="0.6"/>
+    <!-- Rope from climber to base -->
+    <path d="M127,92 Q132,132 143,178"
+      stroke="#d0cdc7" stroke-width="0.7" stroke-dasharray="2,3"/>
+    ${climber(127, 80, 'sit')}
+  `,
+};
+
+// ── Acts data ──
+const ACTS = {
+  1: {
+    label: { zh: '第一幕 · 山脚', en: 'Act I · The Foot of the Mountain' },
+    narrative: {
+      zh: ['清晨。山在你面前。', '雾还没散。', '岩壁是冷的——你的手触碰到第一块石头。'],
+      en: ['Dawn. The mountain stands before you.', 'The mist has not yet lifted.', 'The rock face is cold — your hand finds the first stone.'],
+    },
+    signal: { zh: '风从左边来。', en: 'Wind comes from the left.' },
+    choices: {
+      A: { zh: '闭上眼睛，先听',  en: 'Close your eyes. Listen first.' },
+      B: { zh: '抬头，读路线',    en: 'Look up. Read the route.' },
+      C: { zh: '直接开始往上',    en: 'Just start climbing.' },
+    },
+    results: {
+      A: {
+        zh: { text: ['山的声音比你想象的更多。风在峰顶盘旋，岩缝里有水的低鸣。你的呼吸慢下来。身体还没动，但你已经在路上了。'], status: '· 专注 +2　体力稳定' },
+        en: { text: ["The mountain holds more sounds than you expected. Wind circles the peak; water murmurs deep in the cracks. Your breath slows. Your body hasn't moved — but you are already on your way."], status: '· Focus +2 · Stamina steady' },
+      },
+      B: {
+        zh: { text: ['你仰头看。路线像一首还没读懂的诗——有几段清晰，有几段消失在雾里。你记住了能记住的，其余的，交给脚下。'], status: '· 专注 +1　路线已知' },
+        en: { text: ["You look up. The route reads like a poem you don't yet understand — some passages clear, others dissolved in mist. You remember what you can. The rest, you leave to your feet."], status: '· Focus +1 · Route mapped' },
+      },
+      C: {
+        zh: { text: ['第一步很好。第二步，手滑了一下。山没有等你准备好——它只是在那里。你调整呼吸，继续。有些东西，只能在动中学。'], status: '· 体力 −1　直觉 +1' },
+        en: { text: ["The first move feels right. The second — your hand slips. The mountain didn't wait for you to be ready. It never does. You adjust your breath and keep going. Some things can only be learned in motion."], status: '· Stamina −1 · Instinct +1' },
+      },
+    },
+    applyState(c) {
+      if (c === 'A') state.focus += 2;
+      if (c === 'B') state.focus++;
+      if (c === 'C') { state.stamina--; state.instinct++; }
+    },
+    nextAct: 2,
+    continueBtn:  { zh: '继续 →', en: 'Continue →' },
+    continueNote: { zh: '', en: '' },
+  },
+
+  2: {
+    label: { zh: '第二幕 · 第一段岩壁', en: 'Act II · The First Pitch' },
+    narrative: {
+      zh: ['你已经走了一半。', '风变大了。岩壁开始震动。', '脚下一块石头，松动了。'],
+      en: ['You are halfway up the first pitch.', 'The wind has grown.', 'The rock face trembles — and beneath your foot, a stone shifts.'],
+    },
+    signal: { zh: '山在说话。你听到了吗？', en: 'The mountain is speaking. Are you listening?' },
+    choices: {
+      A: { zh: '贴近岩壁，感受它的温度',  en: 'Press close to the rock. Feel its temperature.' },
+      B: { zh: '停下来，等风先过去',       en: 'Stop. Wait for the wind to pass.' },
+      C: { zh: '加快速度，趁乱往上冲',     en: 'Push harder. Use the chaos to move up.' },
+    },
+    results: {
+      A: {
+        zh: { text: ['冷。岩壁像是冷峻的智者。你感觉到它的重量传进手掌：山没有要你走，它只是在问你是否真的在这里。'], status: '· 专注 +1　直觉 +1' },
+        en: { text: ["Cold. The rock face is like a stern, ancient sage. Its weight travels through your palms: the mountain isn't asking you to leave. It's asking if you're truly here."], status: '· Focus +1 · Instinct +1' },
+      },
+      B: {
+        zh: { text: ['你屏住呼吸。风在你耳边尖叫，然后——沉默。石头没有掉。山又恢复了它的节奏，像什么都没发生过。有时候，不动就是最好的动作。'], status: '· 专注 +1' },
+        en: { text: ["You hold your breath. The wind screams past your ear — then silence. The stone holds. The mountain returns to its rhythm, as if nothing happened. Sometimes, stillness is the most powerful move."], status: '· Focus +1' },
+      },
+      C: {
+        zh: { text: ['你往上冲了三步。第四步，手找不到支点。你悬在半空里，心跳声突然很大。山不配合你的急迫——它从来都不。你慢下来，重新感受脚下。'], status: '· 体力 −2　直觉 +1' },
+        en: { text: ["Three moves, fast. On the fourth, your hand finds nothing. You hang in mid-air, your heartbeat suddenly loud. The mountain does not accommodate urgency — it never has. You slow down. You find your feet again."], status: '· Stamina −2 · Instinct +1' },
+      },
+    },
+    applyState(c) {
+      if (c === 'A') { state.focus++; state.instinct++; }
+      if (c === 'B') state.focus++;
+      if (c === 'C') { state.stamina -= 2; state.instinct++; }
+    },
+    nextAct: 3,
+    continueBtn:  { zh: '继续 →', en: 'Continue →' },
+    continueNote: { zh: '', en: '' },
+  },
+
+  3: {
+    label: { zh: '第三幕 · 迷雾地带', en: 'Act III · The Mist' },
+    narrative: {
+      zh: ['雾涌上来了。', '路线消失了。', '你只能看见脚下这一步。'],
+      en: ['The mist rolls in.', 'The route disappears.', 'All you can see is the single step beneath you.'],
+    },
+    signal: { zh: '山沉默。', en: 'The mountain is silent.' },
+    choices: {
+      A: { zh: '相信脚下，继续移动',    en: 'Trust your feet. Keep moving.' },
+      B: { zh: '停下来，等雾散',        en: 'Stop. Wait for the mist to clear.' },
+      C: { zh: '往回看，确认来路',      en: 'Look back. Find where you came from.' },
+    },
+    results: {
+      A: {
+        zh: { text: ['雾里没有路线，但身体记得怎么移动。你一步一步，不想太远的地方。奇怪的是——失去视线之后，你反而更清醒了。'], status: '· 直觉 +2' },
+        en: { text: ["There is no route in the mist — but your body remembers how to move. One step. Then another. You stop thinking about what's ahead. Strangely, losing sight makes everything clearer."], status: '· Instinct +2' },
+      },
+      B: {
+        zh: { text: ['你贴着岩壁，一动不动。雾是冷的，湿的，钻进每一条缝隙。时间变得很奇怪——你不知道等了多久。但你没有慌。'], status: '· 专注 +1' },
+        en: { text: ["You press against the rock and go still. The mist is cold, wet, finding every gap. Time becomes strange — you lose track of how long you've waited. But you are not afraid."], status: '· Focus +1' },
+      },
+      C: {
+        zh: { text: ['你低头——来路也消失了。上面看不见，下面也看不见。只有现在，只有这块石头。某种奇怪的自由感，从胸口升起来。'], status: '· 直觉 +1　专注 −1　体力 −1' },
+        en: { text: ["You look down — the way back has vanished too. Above, nothing. Below, nothing. Only now. Only this stone. Something strange and light rises in your chest."], status: '· Instinct +1 · Focus −1 · Stamina −1' },
+      },
+    },
+    applyState(c) {
+      if (c === 'A') state.instinct += 2;
+      if (c === 'B') state.focus++;
+      if (c === 'C') { state.instinct++; state.focus--; state.stamina--; }
+    },
+    nextAct: 4,
+    continueBtn:  { zh: '继续 →', en: 'Continue →' },
+    continueNote: { zh: '', en: '' },
+  },
+
+  4: {
+    label: { zh: '第四幕 · 休息台', en: 'Act IV · The Ledge' },
+    narrative: {
+      zh: ['一个窄小的平台。', '你停下来了。', '身体感谢你，心却停不下来。'],
+      en: ['A narrow ledge.', 'You stop.', 'Your body is grateful. Your mind is not.'],
+    },
+    signal: { zh: '往上还有多远，你不知道。', en: 'How much further, you cannot tell.' },
+    choices: {
+      A: { zh: '坐下来，什么都不想',       en: 'Sit. Think of nothing.' },
+      B: { zh: '往上看，估算剩余的路',      en: 'Look up. Estimate what remains.' },
+      C: { zh: '问自己：为什么要继续',      en: 'Ask yourself: why go on.' },
+    },
+    results: {
+      A: {
+        zh: { text: ['你坐在岩石上，背靠山壁。风从远处来，不急。你发现自己只是在呼吸——没有目的，没有方向。这是很久以来第一次，你只是在这里。'], status: '· 体力 +2　直觉 +1' },
+        en: { text: ['You sit against the rock face. The wind comes from far away, unhurried. You find yourself simply breathing — no goal, no direction. For the first time in a long while, you are just here.'], status: '· Stamina +2 · Instinct +1' },
+      },
+      B: {
+        zh: { text: ['还很远。或者没那么远——从这个角度很难判断。你意识到，你一直在用“还有多久”来撑着自己。但山不在乎你的计划。它只有它自己的高度。'], status: '· 专注 −1　体力 −1' },
+        en: { text: ["Still far. Or perhaps not — it's hard to tell from here. You realise you've been measuring yourself against the summit all along. But the mountain has no interest in your calculations. It only has its own height."], status: '· Focus −1 · Stamina −1' },
+      },
+      C: {
+        zh: { text: ['沉默。然后，一个很小的答案从某个地方冒出来：似乎不只是为了登顶，而是因为这个过程让你感觉到自己是活着的。你不确定这个答案够不够好。但它是真的。'], status: '· 专注 +1　直觉 +1' },
+        en: { text: ["Silence. Then, from somewhere small, an answer surfaces — not just the summit, but this: the climb makes you feel alive. You're not sure if that's reason enough. But it's true."], status: '· Focus +1 · Instinct +1' },
+      },
+    },
+    applyState(c) {
+      if (c === 'A') { state.stamina += 2; state.instinct++; }
+      if (c === 'B') { state.focus--; state.stamina--; }
+      if (c === 'C') { state.focus++; state.instinct++; }
+    },
+    nextAct: 5,
+    continueBtn:  { zh: '继续 →', en: 'Continue →' },
+    continueNote: { zh: '', en: '' },
+  },
+
+  5: {
+    label: { zh: '第五幕 · 山的记忆', en: 'Act V · The Mountain’s Memory' },
+    narrative: {
+      zh: ['你的手摸到一道痕迹。', '不是岩石的纹理——是人留下的。', '有人在你之前到过这里。'],
+      en: ['Your hand finds a mark.', 'Not the texture of rock — something made by a person.', 'Someone was here before you.'],
+    },
+    signal: { zh: '山比你更古老。它见过无数个你。', en: 'The mountain is older than you. It has seen countless versions of you.' },
+    choices: {
+      A: { zh: '想象那个人是谁',           en: 'Imagine who they were.' },
+      B: { zh: '想起自己也曾想留下痕迹', en: 'Remember your own urge to leave a mark.' },
+      C: { zh: '什么都没想，继续往上', en: 'Think nothing of it. Keep climbing.' },
+    },
+    results: {
+      A: {
+        zh: { text: ['也许是一个和你一样在雾里迷失过的人。也许是一个比你更勇敢的人，或者更害怕的人。你不知道他们有没有到达顶峰。但他们到过这里，留下了这道痕迹，又在这个时刻，遇见了你。'], status: '· 专注 −1　直觉 +1' },
+        en: { text: ["Perhaps someone who also lost their way in the mist. Perhaps someone braver than you, or more afraid. You don't know if they reached the top. But they were here, and they left this mark — and in this moment, they have found you."], status: '· Focus −1 · Instinct +1' },
+      },
+      B: {
+        zh: { text: ['某一刻，你也想刻下什么——名字，日期，一个证明你来过的符号。但你没有。你想，也许真正到过一个地方的证明，不在岩石上，而在你自己身上。'], status: '· 专注 −1' },
+        en: { text: ["For a moment, you too want to carve something — a name, a date, a sign that you were here. But you don't. Perhaps the proof of having been somewhere doesn't live in the rock. It lives in you."], status: '· Focus −1' },
+      },
+      C: {
+        zh: { text: ['你的手离开那道痕迹，继续寻找下一个支点。也许这就是最诚实的回应——不是感慨，而是继续。山不需要你的评判。它只需要你在这里。'], status: '· 直觉 +1' },
+        en: { text: ["Your hand leaves the mark and finds the next hold. Perhaps this is the most honest response — not reflection, but continuation. The mountain doesn't need your interpretation. It only needs your presence."], status: '· Instinct +1' },
+      },
+    },
+    applyState(c) {
+      if (c === 'A') { state.focus--; state.instinct++; }
+      if (c === 'B') state.focus--;
+      if (c === 'C') state.instinct++;
+    },
+    nextAct: 6,
+    continueBtn:  { zh: '继续 →', en: 'Continue →' },
+    continueNote: { zh: '', en: '' },
+  },
+
+  6: {
+    label: { zh: '第六幕 · 暗夜段', en: 'Act VI · The Dark Passage' },
+    narrative: {
+      zh: ['光线走了。', '你不知道是云，还是夜来了。', '身体很累，但手还在找支点。'],
+      en: ['The light is gone.', "You don't know if it's cloud or nightfall.", 'Your body is exhausted, but your hands keep searching.'],
+    },
+    signal: { zh: '然后你抬起头，看见了星星。', en: 'Then you look up, and see the stars.' },
+    choices: {
+      A: { zh: '停下来看星星',             en: 'Stop. Look at the stars.' },
+      B: { zh: '把黑暗当作保护，继续移动', en: 'Take the darkness as shelter. Keep moving.' },
+      C: { zh: '感到害怕，但不停下来',     en: 'Feel afraid. Keep going anyway.' },
+    },
+    results: {
+      A: {
+        zh: { text: ['你已经很久没有抬头了。星星不多，但够了。你想起清晨出发时天上也有星星——你走了这么远，天空还是同一片天空。某种东西在胸口松开了。'], status: '· 专注 +2　体力 +1' },
+        en: { text: ['It has been a long time since you looked up. The stars are few, but enough. You remember the stars from this morning, at the foot of the mountain. You have come so far, and the sky is still the same sky. Something loosens in your chest.'], status: '· Focus +2 · Stamina +1' },
+      },
+      B: {
+        zh: { text: ['看不见反而自由了。没有路线可以读，没有距离可以估算，只有手和脚和岩石。你只能信任，别无选择。'], status: '· 直觉 +2' },
+        en: { text: ["Blindness becomes freedom. No route to read, no distance to measure — only hands, feet, and rock. You can only trust. There is no other choice."], status: '· Instinct +2' },
+      },
+      C: {
+        zh: { text: ['黑暗是真实的，害怕也是真实的。你没有假装它不在。但脚还是移动了，手还是抓住了下一块石头。勇气不是没有恐惧，你想——它是恐惧和继续同时存在。'], status: '· 直觉 +1　专注 +1　体力 −1' },
+        en: { text: ["The dark is real. The fear is real. You don't pretend otherwise. But your feet move, and your hands find the next hold. Courage isn't the absence of fear, you think — it's fear and forward motion, existing at once."], status: '· Instinct +1 · Focus +1 · Stamina −1' },
+      },
+    },
+    applyState(c) {
+      if (c === 'A') { state.focus += 2; state.stamina++; }
+      if (c === 'B') state.instinct += 2;
+      if (c === 'C') { state.instinct++; state.focus++; state.stamina--; }
+    },
+    nextAct: null,
+    continueBtn:  { zh: '查看结局', en: 'See ending' },
+    continueNote: { zh: '', en: '' },
+  },
+};
+
+// ── Endings data ──
+const ENDINGS = {
+  1: {
+    label: { zh: '结局一 · 登顶', en: 'Ending I · The Summit' },
+    narrative: {
+      zh: ['你站在顶上。', '风从四面来，但已经不再是阻力。', '山比你想象的更安静。'],
+      en: ['You stand at the summit.', 'Wind comes from every direction, no longer resistance.', 'The mountain is quieter than you imagined.'],
+    },
+    signal: {
+      zh: '你与山同频。专注与直觉，都在。',
+      en: 'You and the mountain, in sync. Focus and instinct, both present.',
+    },
+  },
+  2: {
+    label: { zh: '结局二 · 撤退', en: 'Ending II · The Return' },
+    narrative: {
+      zh: ['你转身了。', '不是失败——是另一种听见。', '山还在，你也还在。'],
+      en: ['You turn back.', 'Not defeat. Another kind of listening.', 'The mountain remains. So do you.'],
+    },
+    signal: {
+      zh: '放弃抗达的执念，倾听身体，这是山教给你的一课。',
+      en: 'To release the need to arrive, to listen to the body — this is what the mountain taught you.',
+    },
+  },
+  3: {
+    label: { zh: '结局三 · 坠落与重来', en: 'Ending III · The Fall' },
+    narrative: {
+      zh: ['绳子接住了你。', '你悬在半空，山壁就在眼前。', '还没结束。'],
+      en: ['The rope holds.', 'You hang in mid-air, the rock face inches away.', 'It is not over.'],
+    },
+    signal: {
+      zh: '山还在，你还在，或许下一次，你还会再来。',
+      en: 'The mountain remains. You remain. Perhaps, next time, you will come again.',
+    },
+  },
+};
+
+// ── Ending SVG scenes ──
+const ENDING_SCENES = {
+  1: () => `
+    <defs>
+      <!-- 月光环境光：从月亮位置向全场漫射 -->
+      <radialGradient id="moonAmbient" gradientUnits="userSpaceOnUse" cx="280" cy="18" r="230">
+        <stop offset="0%"   stop-color="#cec9b6" stop-opacity="0.22"/>
+        <stop offset="40%"  stop-color="#cec9b6" stop-opacity="0.08"/>
+        <stop offset="100%" stop-color="#cec9b6" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    ${MOUNTAIN_SUMMIT}
+    <!-- 月光环境光：整个场景的漫射底光 -->
+    <rect x="0" y="0" width="320" height="210" fill="url(#moonAmbient)"/>
+    <!-- 夜空星点 -->
+    <circle class="star-a" cx="48"  cy="18" r="1.1" fill="#c8c4bc"/>
+    <circle class="star-c" cx="240" cy="14" r="1.0" fill="#c8c4bc"/>
+    <circle class="star-e" cx="210" cy="6"  r="0.9" fill="#c8c4bc"/>
+    <circle cx="176" cy="11" r="0.7" fill="#c8c4bc" opacity="0.7"/>
+    <circle cx="140" cy="8"  r="0.6" fill="#c8c4bc" opacity="0.5"/>
+    <!-- 月亮 — 软填色发光体 + 同心晕圈，无任何射线 -->
+    <circle cx="280" cy="18" r="32" fill="#cec9b4" opacity="0.04"/>
+    <circle cx="280" cy="18" r="20" fill="#d4cfbc" opacity="0.07"/>
+    <circle cx="280" cy="18" r="10" fill="#ddd8c4" opacity="0.38"/>
+    <circle cx="280" cy="18" r="10" fill="none" stroke="#e4dece" stroke-width="0.6" opacity="0.55"/>
+    <!-- 山顶受光面 — 多层叠加，峰顶被照亮的质感 -->
+    <circle cx="160" cy="28" r="32" fill="#d8d4c4" opacity="0.04"/>
+    <circle cx="160" cy="28" r="20" fill="#ddd8c8" opacity="0.06"/>
+    <circle cx="160" cy="28" r="10" fill="#e2dece" opacity="0.09"/>
+    <!-- 山顶小人 -->
+    ${climber(160, 14, 'stand', '#c8c4bc')}
+  `,
+
+  2: () => `
+    ${MOUNTAIN_SUMMIT}
+    <!-- 下山路径 -->
+    <path d="M143,178 Q128,162 110,142 Q104,126 118,112 Q121,100 127,88"
+      fill="none" stroke="#8a8680" stroke-width="0.8" stroke-dasharray="3,4" opacity="0.4"/>
+    <!-- 风雨线 — 斜向，左上到右下，有密度有动感 -->
+    <line x1="15"  y1="22" x2="45"  y2="48" stroke="#b0aca4" stroke-width="0.45" opacity="0.5"/>
+    <line x1="26"  y1="14" x2="58"  y2="42" stroke="#b0aca4" stroke-width="0.4"  opacity="0.4"/>
+    <line x1="8"   y1="36" x2="36"  y2="60" stroke="#b0aca4" stroke-width="0.35" opacity="0.35"/>
+    <line x1="40"  y1="18" x2="72"  y2="46" stroke="#b0aca4" stroke-width="0.4"  opacity="0.38"/>
+    <line x1="55"  y1="28" x2="85"  y2="54" stroke="#b0aca4" stroke-width="0.35" opacity="0.3"/>
+    <line x1="240" y1="20" x2="272" y2="48" stroke="#b0aca4" stroke-width="0.45" opacity="0.5"/>
+    <line x1="254" y1="12" x2="288" y2="42" stroke="#b0aca4" stroke-width="0.4"  opacity="0.42"/>
+    <line x1="228" y1="32" x2="260" y2="58" stroke="#b0aca4" stroke-width="0.35" opacity="0.35"/>
+    <line x1="268" y1="22" x2="300" y2="50" stroke="#b0aca4" stroke-width="0.4"  opacity="0.38"/>
+    <line x1="280" y1="36" x2="310" y2="62" stroke="#b0aca4" stroke-width="0.35" opacity="0.3"/>
+    <line x1="60"  y1="55" x2="90"  y2="80" stroke="#b0aca4" stroke-width="0.3"  opacity="0.28"/>
+    <line x1="218" y1="58" x2="248" y2="83" stroke="#b0aca4" stroke-width="0.3"  opacity="0.28"/>
+    <!-- Shooting stars (center sky, clear of rain lines) -->
+    <line class="meteor-1" x1="168" y1="6"  x2="158" y2="11" stroke="#c8c4bc" stroke-width="0.85" stroke-linecap="round"/>
+    <line class="meteor-2" x1="128" y1="10" x2="118" y2="15" stroke="#c8c4bc" stroke-width="0.75" stroke-linecap="round"/>
+    <!-- 绳子，松弛 -->
+    <path d="M127,92 Q132,132 143,178" stroke="#8a8680" stroke-width="0.6" stroke-dasharray="2,4" opacity="0.4"/>
+    <!-- 山腰小人，面向下山方向 -->
+    ${climber(127, 80, 'stand', '#b0acaa')}
+  `,
+
+  3: () => `
+    ${MOUNTAIN_SUMMIT}
+    <!-- 夜空星点 -->
+    <circle class="star-a" cx="48"  cy="18"  r="1.2" fill="#aaaaaa"/>
+    <circle class="star-b" cx="82"  cy="9"   r="1.0" fill="#aaaaaa"/>
+    <circle class="star-c" cx="240" cy="14"  r="1.1" fill="#aaaaaa"/>
+    <circle class="star-d" cx="274" cy="27"  r="0.9" fill="#aaaaaa"/>
+    <circle class="star-e" cx="210" cy="6"   r="1.0" fill="#aaaaaa"/>
+    <!-- Shooting stars -->
+    <line class="meteor-1" x1="265" y1="7"  x2="255" y2="12" stroke="#e8e4dc" stroke-width="0.9" stroke-linecap="round"/>
+    <line class="meteor-2" x1="118" y1="4"  x2="108" y2="9"  stroke="#e8e4dc" stroke-width="0.8" stroke-linecap="round"/>
+    <line class="meteor-3" x1="195" y1="11" x2="186" y2="16" stroke="#ddd8d0" stroke-width="0.7" stroke-linecap="round"/>
+    <!-- 岩壁锚点 — 固定在左坡岩壁，顶点附近 -->
+    <circle cx="153" cy="36" r="1.8" fill="none" stroke="#9a9690" stroke-width="0.9"/>
+    <line x1="153" y1="33" x2="158" y2="38" stroke="#9a9690" stroke-width="0.8"/>
+    <!-- 绳子 — 从锚点弧出至山体左侧空中，与坡线形成明显角度 -->
+    <path d="M153,36 Q122,44 98,72"
+      fill="none" stroke="#b0acaa" stroke-width="1.1" stroke-linecap="round"/>
+    <!-- 小人 — 悬于山体左侧开阔天空，斜向坠落姿态 -->
+    ${climber(90, 60, 'hang', '#b0acaa')}
+  `,
+};
+
+// ── Render act ──
+function renderAct(n) {
+  const act = ACTS[n];
+  document.body.classList.toggle('night', n === 6);
+
+  document.getElementById('act-label').textContent = act.label[lang];
+  document.getElementById('scene').innerHTML = SCENES[n]();
+  document.getElementById('narrative').innerHTML =
+    act.narrative[lang].map(l => `<p>${l}</p>`).join('');
+  document.getElementById('signal').textContent = act.signal[lang];
+
+  document.getElementById('choice-a-text').textContent = act.choices.A[lang];
+  document.getElementById('choice-b-text').textContent = act.choices.B[lang];
+  document.getElementById('choice-c-text').textContent = act.choices.C[lang];
+  ['a','b','c'].forEach(k => {
+    document.getElementById(`label-${k}`).textContent = lang === 'zh' ? '选择' : '';
+  });
+
+  const chosen     = actChosen[n];
+  const choicesEl  = document.getElementById('choices');
+  const resultEl   = document.getElementById('result');
+  const continueWr = document.getElementById('continue-wrap');
+
+  if (chosen) {
+    choicesEl.classList.add('hidden');
+    renderResult(n, chosen);
+    resultEl.classList.add('visible');
+    continueWr.classList.add('visible');
+  } else {
+    choicesEl.classList.remove('hidden');
+    resultEl.classList.remove('visible');
+    document.getElementById('result-text').innerHTML = '';
+    document.getElementById('status-hint').textContent = '';
+    continueWr.classList.remove('visible');
+  }
+
+  const btn = document.getElementById('continue-btn');
+  btn.textContent = act.continueBtn[lang];
+  btn.disabled    = !act.nextAct;
+  document.getElementById('continue-note').textContent = act.continueNote[lang];
+}
+
+function renderResult(n, choice) {
+  const r = ACTS[n].results[choice][lang];
+  document.getElementById('result-text').innerHTML =
+    r.text.map(p => `<p>${p}</p>`).join('');
+  document.getElementById('status-hint').textContent = r.status;
+}
+
+// ── Ending logic ──
+function determineEnding() {
+  if (state.stamina <= 0) return 3;
+  if (state.focus >= 0 && (state.focus + state.instinct) >= 8) return 1;
+  return 2;
+}
+
+function renderEnding(n) {
+  currentEnding = n;
+  const ending = ENDINGS[n];
+
+  document.body.classList.add('night');
+  document.getElementById('act-label').textContent = ending.label[lang];
+  document.getElementById('scene').innerHTML = ENDING_SCENES[n]();
+  document.getElementById('narrative').innerHTML =
+    ending.narrative[lang].map(l => `<p>${l}</p>`).join('');
+  document.getElementById('signal').textContent = ending.signal[lang];
+
+  document.getElementById('choices').classList.add('hidden');
+  document.getElementById('result').classList.remove('visible');
+
+  // Details section
+  const detailLabel = lang === 'zh' ? '查看详情' : 'View details';
+  const focusLabel  = lang === 'zh' ? '专注' : 'Focus';
+  const instLabel   = lang === 'zh' ? '直觉' : 'Instinct';
+  const stamLabel   = lang === 'zh' ? '体力' : 'Stamina';
+  document.getElementById('result').innerHTML = `
+    <div id="ending-details">
+      <button id="details-toggle" onclick="toggleDetails()">· ${detailLabel} ·</button>
+      <div id="details-content" class="details-hidden">
+        <p>${focusLabel} ${state.focus}　·　${instLabel} ${state.instinct}　·　${stamLabel} ${state.stamina}</p>
+      </div>
+    </div>
+  `;
+  document.getElementById('result').classList.add('visible');
+
+  // Restart button
+  const restartLabel = lang === 'zh' ? '重新开始' : 'Start over';
+  document.getElementById('continue-wrap').innerHTML = `
+    <button class="restart-btn" onclick="restartGame()">${restartLabel}</button>
+  `;
+  document.getElementById('continue-wrap').classList.add('visible');
+}
+
+function toggleDetails() {
+  document.getElementById('details-content').classList.toggle('details-hidden');
+}
+
+function restartGame() {
+  Object.assign(state, { focus: 0, stamina: 10, instinct: 0, timing: 0, patience: 0, sync: 0 });
+  Object.keys(actChosen).forEach(k => delete actChosen[k]);
+  currentEnding = 0;
+
+  // Restore result and continue-wrap HTML
+  document.getElementById('result').innerHTML =
+    '<div id="result-text"></div><p id="status-hint"></p>';
+  document.getElementById('result').classList.remove('visible');
+  document.getElementById('continue-wrap').innerHTML =
+    `<button id="continue-btn" onclick="nextAct()" disabled>—</button><p id="continue-note"></p>`;
+
+  const stage = document.getElementById('stage');
+  stage.classList.add('fading');
+  setTimeout(() => {
+    currentAct = 1;
+    renderAct(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    stage.classList.remove('fading');
+  }, 680);
+}
+
+// ── Choose ──
+function choose(choice) {
+  if (actChosen[currentAct]) return;
+  actChosen[currentAct] = choice;
+  state.stamina--; // silent base cost per act
+  ACTS[currentAct].applyState(choice);
+
+  // 1. Fade + collapse choices
+  document.getElementById('choices').classList.add('hidden');
+
+  // 2. Result appears after choices have collapsed (~750ms)
+  setTimeout(() => {
+    renderResult(currentAct, choice);
+    document.getElementById('result').classList.add('visible');
+  }, 750);
+
+  // 3. Continue button
+  setTimeout(() => {
+    const btn = document.getElementById('continue-btn');
+    btn.textContent = ACTS[currentAct].continueBtn[lang];
+    btn.disabled    = false;
+    document.getElementById('continue-wrap').classList.add('visible');
+  }, 1600);
+}
+
+// ── Next act ──
+function nextAct() {
+  const next = ACTS[currentAct].nextAct;
+  const ending = determineEnding();
+
+  // Trigger ending if stamina ≤ 0 OR all acts done
+  if (state.stamina <= 0 || !next) {
+    const stage = document.getElementById('stage');
+    stage.classList.add('fading');
+    setTimeout(() => {
+      renderEnding(ending);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      stage.classList.remove('fading');
+    }, 680);
+    return;
+  }
+
+  const stage = document.getElementById('stage');
+  stage.classList.add('fading');
+  setTimeout(() => {
+    currentAct = next;
+    renderAct(currentAct);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    stage.classList.remove('fading');
+  }, 680);
+}
+
+// ── Language toggle ──
+function toggleLang() {
+  lang = lang === 'zh' ? 'en' : 'zh';
+  document.getElementById('lang-toggle').textContent = lang === 'zh' ? 'EN' : '中';
+  if (currentEnding) {
+    renderEnding(currentEnding);
+  } else {
+    renderAct(currentAct);
+  }
+}
+
+// ── Init ──
+renderAct(1);
+</script>
+</body>
+</html>
